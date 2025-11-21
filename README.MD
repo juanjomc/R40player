@@ -16,3 +16,4 @@ Instalación
    cd TU_REPO
 2. Crear un archivo en el raiz llamado secret.properties con este campo
 STREAM_URL=http://miradio.es:8080/
+
