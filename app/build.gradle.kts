@@ -1,4 +1,3 @@
-// File: `app/build.gradle.kts`
 import java.util.Properties
 
 val secretsFile = rootProject.file("secret.properties")
@@ -16,21 +15,19 @@ plugins {
 
 android {
     namespace = "com.juanjomc.r40player"
-    compileSdk {
-        version = release(36)
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.juanjomc.r40player"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // BuildConfig desde secret.properties
         buildConfigField("String", "STREAM_URL", "\"${secretsProps.getProperty("STREAM_URL", "")}\"")
+        buildConfigField("String", "JSON_URL", "\"${secretsProps.getProperty("JSON_URL", "")}\"")
     }
 
     buildTypes {
@@ -58,23 +55,36 @@ android {
 }
 
 dependencies {
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.activity.compose)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material3)
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
-    implementation(libs.androidx.core.ktx.v1170)
+    // Core
+    implementation(libs.androidx.core.ktx.v1120)
     implementation(libs.androidx.appcompat)
-    implementation("com.google.android.material:material:1.13.0")
-    implementation("com.google.android.gms:play-services-ads:22.4.0")
+    implementation(libs.material)
+
+    // Lifecycle
+    implementation(libs.androidx.lifecycle.runtime.ktx.v262)
+
+    // Compose
+    implementation(libs.androidx.activity.compose.v190)
+    implementation(platform(libs.androidx.compose.bom.v20251200))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
+
+    // Testing
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit.v116)
+    androidTestImplementation(libs.androidx.espresso.core.v360)
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+
+    // WorkManager
+    implementation(libs.androidx.work.runtime.ktx.v281)
+
+    // OkHttp
+    implementation(libs.okhttp.v4110)
+
+    // Play Services Ads
+    implementation(libs.play.services.ads.v2240)
 }

@@ -2,7 +2,7 @@
     <string name="app_name">R40player</string>
     <string name="stop">Stop</string>
     <string name="play">Play</string>
-    <string name="r40_radio">R40 Radio</string>
+    <string name="r40_radio">Radio 40 Amigos</string>
     <string name="emitiendo_en_directo">Emitiendo en directo</string>
     <string name="escucha_la_mejor_musica_del_irc">Escucha la mejor musica del IRC</string>
 </resources>
