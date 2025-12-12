@@ -87,4 +87,9 @@ dependencies {
 
     // Play Services Ads
     implementation(libs.play.services.ads.v2240)
+    implementation(libs.coil.v240)
+    implementation(libs.androidx.swiperefreshlayout)
+
+
+
 }

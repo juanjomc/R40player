@@ -7,13 +7,14 @@ import android.app.Service
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.net.Uri
+//import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.io.File
 import java.io.FileNotFoundException
+import androidx.core.net.toUri
 
 class MusicService : Service() {
 
@@ -25,7 +26,7 @@ class MusicService : Service() {
     }
 
     private lateinit var mediaPlayer: MediaPlayer
-    private val streamUrl = com.juanjomc.r40player.BuildConfig.STREAM_URL
+    private val streamUrl = BuildConfig.STREAM_URL
 
     override fun onCreate() {
         super.onCreate()
@@ -46,7 +47,7 @@ class MusicService : Service() {
         // Important: start foreground ASAP to avoid ForegroundServiceDidNotStartInTimeException
         startForeground(NOTIFICATION_ID, buildNotification())
 
-        var url = streamUrl?.trim().orEmpty()
+        var url = streamUrl.trim()
         if (url.isEmpty()) {
             Log.e("MusicService", "STREAM_URL vacío. Revisa `secret.properties` y reconstruye.")
             // quitar foreground antes de detener el servicio
@@ -61,7 +62,7 @@ class MusicService : Service() {
             Log.d("MusicService", "Se agregó esquema por defecto: $url")
         }
 
-        val uri = Uri.parse(url)
+        val uri = url.toUri()
 
         // Si parece una ruta local, comprobar existencia
         if (uri.scheme == "file" || (uri.scheme == null && File(uri.path ?: url).exists())) {
@@ -113,11 +114,11 @@ class MusicService : Service() {
         if (::mediaPlayer.isInitialized) {
             try {
                 if (mediaPlayer.isPlaying) mediaPlayer.stop()
-            } catch (ignored: Exception) {}
+            } catch (_: Exception) {}
             try {
                 mediaPlayer.reset()
                 mediaPlayer.release()
-            } catch (ignored: Exception) {}
+            } catch (_: Exception) {}
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

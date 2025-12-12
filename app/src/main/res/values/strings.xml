@@ -4,5 +4,8 @@
     <string name="play">Play</string>
     <string name="r40_radio">Radio 40 Amigos</string>
     <string name="emitiendo_en_directo">Emitiendo en directo</string>
+    <string name="emitiendo_en_directo_con">Emitiendo en directo con %1$s</string>
     <string name="escucha_la_mejor_musica_del_irc">Escucha la mejor musica del IRC</string>
+    <string name="avatar">Emitiendo en directo con %1$s</string>
+    <string name="avatar_desc">Avatar del dj que esta emitiendo.</string>
 </resources>

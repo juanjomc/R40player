@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import android.util.Log
+import androidx.core.content.edit
 
 class JsonWorker(
     context: Context,
@@ -28,7 +29,7 @@ class JsonWorker(
 
             // Guardar en SharedPreferences para que MainActivity lo lea
             val prefs = applicationContext.getSharedPreferences("radio", Context.MODE_PRIVATE)
-            prefs.edit().putString("servertitle", serverTitle).apply()
+            prefs.edit { putString("servertitle", serverTitle) }
 
             Result.success()
         } catch (e: Exception) {
