@@ -7,10 +7,9 @@ import android.app.Service
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-//import android.net.Uri
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
+//import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.io.File
 import java.io.FileNotFoundException
@@ -32,7 +31,7 @@ class MusicService : Service() {
         super.onCreate()
         createNotificationChannel()
         mediaPlayer = MediaPlayer()
-        Log.d("MusicService", "STREAM_URL='$streamUrl'")
+        //Log.d("MusicService", "STREAM_URL='$streamUrl'")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -49,7 +48,7 @@ class MusicService : Service() {
 
         var url = streamUrl.trim()
         if (url.isEmpty()) {
-            Log.e("MusicService", "STREAM_URL vacío. Revisa `secret.properties` y reconstruye.")
+            //Log.e("MusicService", "STREAM_URL vacío. Revisa `secret.properties` y reconstruye.")
             // quitar foreground antes de detener el servicio
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -59,7 +58,7 @@ class MusicService : Service() {
         // Si no tiene esquema, asumir http
         if (!url.contains("://")) {
             url = "http://$url"
-            Log.d("MusicService", "Se agregó esquema por defecto: $url")
+            //Log.d("MusicService", "Se agregó esquema por defecto: $url")
         }
 
         val uri = url.toUri()
@@ -69,7 +68,7 @@ class MusicService : Service() {
             val path = uri.path ?: url
             val f = File(path)
             if (!f.exists()) {
-                Log.e("MusicService", "Archivo local no encontrado: $path")
+                //Log.e("MusicService", "Archivo local no encontrado: $path")
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return
@@ -94,17 +93,17 @@ class MusicService : Service() {
 
             mediaPlayer.setOnPreparedListener { mp -> mp.start() }
             mediaPlayer.setOnErrorListener { _, what, extra ->
-                Log.e("MusicService", "MediaPlayer error what=$what extra=$extra")
+                //Log.e("MusicService", "MediaPlayer error what=$what extra=$extra")
                 true
             }
             mediaPlayer.prepareAsync()
             // ya estamos en foreground; no es necesario volver a llamar startForeground aquí
         } catch (e: FileNotFoundException) {
-            Log.e("MusicService", "Fichero no encontrado al establecer data source: ${e.message}", e)
+            //Log.e("MusicService", "Fichero no encontrado al establecer data source: ${e.message}", e)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         } catch (e: Exception) {
-            Log.e("MusicService", "No se pudo iniciar el stream: ${e.message}", e)
+            //Log.e("MusicService", "No se pudo iniciar el stream: ${e.message}", e)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }

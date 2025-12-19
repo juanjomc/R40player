@@ -1,5 +1,6 @@
 import java.util.Properties
 
+
 val secretsFile = rootProject.file("secret.properties")
 val secretsProps = Properties().apply {
     if (secretsFile.exists()) {
@@ -21,18 +22,22 @@ android {
         applicationId = "com.juanjomc.r40player"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.0"
+        versionCode = 8
+        versionName = "0.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "STREAM_URL", "\"${secretsProps.getProperty("STREAM_URL", "")}\"")
         buildConfigField("String", "JSON_URL", "\"${secretsProps.getProperty("JSON_URL", "")}\"")
+        buildConfigField("String", "ADMOB", "\"${secretsProps.getProperty("ADMOB", "")}\"")
+
+        // <-- Aquí agregas el resValue para XML
+        resValue ("string", "admob_id", secretsProps.getProperty("ADMOB", "ca-app-pub-8881468354499379~9931658509"))
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -89,7 +94,5 @@ dependencies {
     implementation(libs.play.services.ads.v2240)
     implementation(libs.coil.v240)
     implementation(libs.androidx.swiperefreshlayout)
-
-
 
 }

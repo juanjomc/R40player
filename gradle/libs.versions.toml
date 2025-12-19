@@ -1,6 +1,6 @@
 [versions]
 activityComposeVersion = "1.9.0"
-agp = "8.13.1"
+agp = "8.13.2"
 androidxCoreKtx = "1.17.0"
 androidxCoreKtxVersion = "1.12.0"
 androidxJunit = "1.1.6"

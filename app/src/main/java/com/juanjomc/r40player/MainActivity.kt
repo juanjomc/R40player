@@ -3,6 +3,8 @@ package com.juanjomc.r40player
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.FrameLayout
+//import android.util.Log
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
@@ -15,21 +17,18 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import coil.ImageLoader
-import coil.request.ErrorResult
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-import coil.size.Size
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+//import coil.size.Size
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
+import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.Normalizer
-import java.util.Locale
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +43,9 @@ class MainActivity : ComponentActivity() {
 
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    // Job único para cargar avatar y evitar pisadas
+    private var avatarJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -54,9 +56,26 @@ class MainActivity : ComponentActivity() {
         txtTitle = findViewById(R.id.txtTitle)
         txtSubtitle = findViewById(R.id.txtSubtitle)
 
+        // Inicializar AdMob
+
+
+        // Crear AdView programáticamente
+        val adContainer = findViewById<FrameLayout>(R.id.adContainer)
+
+        MobileAds.initialize(this) {}
+
+        val adView = AdView(this).apply {
+            setAdSize(AdSize.BANNER)
+            adUnitId = BuildConfig.ADMOB
+        }
+
+        adContainer.addView(adView)
+
+        val adRequest = AdRequest.Builder().build()
+        adView.loadAd(adRequest)
+
         // Listener de pull-to-refresh
         swipeRefresh.setOnRefreshListener {
-            // lanzar la actualización
             activityScope.launch {
                 performRefresh()
             }
@@ -73,15 +92,10 @@ class MainActivity : ComponentActivity() {
             workRequest
         )
 
-        btnPlayPause = findViewById(R.id.btnPlayPause)
-        imgAvatar = findViewById(R.id.imgAvatar)           // ahora declarado correctamente
-        txtTitle = findViewById(R.id.txtTitle)
-        txtSubtitle = findViewById(R.id.txtSubtitle)
-
         // Estado inicial
         txtSubtitle.text = getString(R.string.emitiendo_en_directo)
 
-        // Cargar el servertitle al iniciar (y actualizar subtitle según resultado)
+        // Cargar servertitle y avatar correctamente
         loadServerTitle()
 
         btnPlayPause.setOnClickListener {
@@ -105,47 +119,29 @@ class MainActivity : ComponentActivity() {
                 btnPlayPause.setImageResource(android.R.drawable.ic_media_play)
             }
         }
-
-        // ejemplo: cargar usando el serverTitle actual
-        val prefs = getSharedPreferences("radio", MODE_PRIVATE)
-        val serverTitle = prefs.getString("servertitle", "") ?: ""
-
-        // lanzar carga del avatar (intenta avatar personalizado, si falla intenta default remoto y luego drawable local)
-        loadAvatarForServer(serverTitle)
-
-        // Actualiza subtítulo desde SharedPreferences si había valor
-        updateSubtitle()
     }
 
     private suspend fun performRefresh() {
         try {
-            // keep spinner on
             swipeRefresh.isRefreshing = true
-
-            // 1) pedir JSON y guardar título (suspend)
             val fetchedTitle = fetchAndSaveServerTitle()
-
-            // 2) actualizar texto en pantalla según resultado
             if (!fetchedTitle.isNullOrBlank()) {
                 txtSubtitle.text = getString(R.string.emitiendo_en_directo_con, fetchedTitle)
             } else {
                 txtSubtitle.text = getString(R.string.emitiendo_en_directo)
             }
 
-            // 3) intentar cargar avatar (suspend)
-            loadAvatarForServerSuspend(fetchedTitle ?: "")
+            // Cargar avatar solo con serverTitle válido
+            loadAvatarSafe(fetchedTitle ?: "")
 
         } catch (e: Exception) {
             e.printStackTrace()
-            // en caso de fallo, dejar un fallback visible
             txtSubtitle.text = getString(R.string.emitiendo_en_directo)
         } finally {
-            // quitar spinner siempre al final
             swipeRefresh.isRefreshing = false
         }
     }
 
-    // Hace la petición HTTP, devuelve el servertitle o null, y guarda en prefs
     private suspend fun fetchAndSaveServerTitle(): String? {
         return withContext(Dispatchers.IO) {
             try {
@@ -163,7 +159,6 @@ class MainActivity : ComponentActivity() {
                     val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
                     val obj = JSONObject(jsonText)
                     val serverTitle = obj.optString("servertitle", "").trim()
-                    // Guardar en prefs
                     val prefs = applicationContext.getSharedPreferences("radio", MODE_PRIVATE)
                     prefs.edit { putString("servertitle", serverTitle) }
                     return@withContext serverTitle.ifBlank { null }
@@ -177,45 +172,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Versión suspend para cargar avatar usando tryLoadImage (que ya es suspend)
+    private fun loadAvatarSafe(serverTitle: String) {
+        avatarJob?.cancel()
+        avatarJob = lifecycleScope.launch {
+            loadAvatarForServerSuspend(serverTitle)
+        }
+    }
+
     private suspend fun loadAvatarForServerSuspend(serverTitle: String) {
         val baseUrl = "https://r40amigos.es/wp-content/uploads/avatares_dj/"
         val fileName = serverTitleToFileName(serverTitle)
         val avatarUrl = "$baseUrl$fileName"
         val defaultUrl = "${baseUrl}default.png"
 
-        // intentar personalizado -> default remoto -> drawable local
         val loadedCustom = tryLoadImage(avatarUrl)
         if (!loadedCustom) {
             val loadedDefault = tryLoadImage(defaultUrl)
             if (!loadedDefault) {
-                // fallback local
                 withContext(Dispatchers.Main) {
-                    imgAvatar.setImageResource(R.drawable.avatar_default) // pon aquí tu drawable local
-                }
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        activityScope.cancel() // limpiar coroutines
-    }
-
-    private fun loadAvatarForServer(serverTitle: String) {
-        val baseUrl = "https://r40amigos.es/wp-content/uploads/avatares_dj/"
-
-        val fileName = serverTitleToFileName(serverTitle)
-        val avatarUrl = "$baseUrl$fileName"
-        val defaultUrl = "${baseUrl}default.png"
-
-        lifecycleScope.launch {
-            // Intentar avatar personalizado; si falla, intentar default remoto; si falla, usar drawable local
-            val loaded = tryLoadImage(avatarUrl)
-            if (!loaded) {
-                val loadedDefault = tryLoadImage(defaultUrl)
-                if (!loadedDefault) {
-                    // fallback final: drawable local (asegúrate de tener res/drawable/default.png)
                     imgAvatar.setImageResource(R.drawable.avatar_default)
                 }
             }
@@ -224,41 +198,48 @@ class MainActivity : ComponentActivity() {
 
     private fun serverTitleToFileName(title: String): String {
         if (title.isBlank()) return "avatar_default.png"
-        var s = Normalizer.normalize(title, Normalizer.Form.NFD)
+        val s = Normalizer.normalize(title, Normalizer.Form.NFD)
             .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
-        s = s.lowercase(Locale.getDefault())
-        s = s.replace("[^a-z0-9]".toRegex(), "_")
-        s = s.replace("_+".toRegex(), "_").trim('_')
+            .trim()
+            .replace(" ", "") // opcional, quitar espacios
         if (s.isBlank()) return "avatar_default.png"
-        return "$s.png"
+        return "$s.png" // respetar mayúsculas
     }
 
+
     private suspend fun tryLoadImage(url: String): Boolean {
+        //Log.d("AVATAR", "Intentando cargar imagen: $url")
         return try {
-            // Ejecutar la petición en hilo IO
             val result = withContext(Dispatchers.IO) {
                 val loader = ImageLoader(this@MainActivity)
+
+                val width = if (imgAvatar.width > 0) imgAvatar.width else 90
+                val height = if (imgAvatar.height > 0) imgAvatar.height else 90
+
                 val request = ImageRequest.Builder(this@MainActivity)
                     .data(url)
-                    .placeholder(R.drawable.avatar_default) // drawable local como placeholder
-                    .error(R.drawable.avatar_default)       // drawable local si error
-                    .size(Size.ORIGINAL)
+                    .placeholder(R.drawable.avatar_default)
+                    .error(R.drawable.avatar_default)
+                    .size(width, height)
+                    .allowHardware(true)
+                    .crossfade(true)
+                    .crossfade(500)
+
+                    //.size(Size.ORIGINAL)
+                    //.allowHardware(false)
                     .build()
                 loader.execute(request)
             }
 
-            // Actualizar UI en hilo principal según resultado
-            return when (result) {
-                is SuccessResult -> {
-                    withContext(Dispatchers.Main) {
-                        imgAvatar.setImageDrawable(result.drawable)
-                    }
-                    true
+            if (result is SuccessResult) {
+                withContext(Dispatchers.Main) {
+                    //Log.d("AVATAR", "SET IMAGE EN PANTALLA -> $url")
+                    imgAvatar.visibility = ImageView.VISIBLE
+                    imgAvatar.alpha = 1f
+                    imgAvatar.setImageDrawable(result.drawable)
                 }
-                is ErrorResult -> {
-                    false
-                }
-            }
+                true
+            } else false
         } catch (e: Exception) {
             e.printStackTrace()
             false
@@ -266,46 +247,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun loadServerTitle() {
-        val jsonUrl = BuildConfig.JSON_URL
-        if (jsonUrl.isBlank()) {
-            Toast.makeText(this, "JSON_URL no configurada", Toast.LENGTH_LONG).show()
-            txtSubtitle.text = getString(R.string.emitiendo_en_directo)
-            return
-        }
-
         lifecycleScope.launch {
             try {
-                val jsonText = withContext(Dispatchers.IO) {
-                    val url = URL(jsonUrl)
-                    val conn = (url.openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 8000
-                        readTimeout = 8000
-                        requestMethod = "GET"
-                    }
-
-                    try {
-                        val code = conn.responseCode
-                        if (code != HttpURLConnection.HTTP_OK) {
-                            throw Exception("HTTP $code")
-                        }
-                        conn.inputStream.bufferedReader().use { it.readText() }
-                    } finally {
-                        conn.disconnect()
-                    }
-                }
-
-                val obj = JSONObject(jsonText)
-                val serverTitle = obj.optString("servertitle", "").trim()
-
-                if (serverTitle.isNotEmpty()) {
+                val serverTitle = fetchAndSaveServerTitle()
+                if (!serverTitle.isNullOrBlank()) {
                     txtSubtitle.text = getString(R.string.emitiendo_en_directo_con, serverTitle)
-                    // guardar para uso posterior
-                    val prefs = getSharedPreferences("radio", MODE_PRIVATE)
-                    prefs.edit { putString("servertitle", serverTitle) }
+                    loadAvatarSafe(serverTitle) // <-- cargar avatar solo aquí
                 } else {
                     txtSubtitle.text = getString(R.string.emitiendo_en_directo)
                 }
-
             } catch (e: Exception) {
                 e.printStackTrace()
                 txtSubtitle.text = getString(R.string.emitiendo_en_directo)
@@ -314,14 +264,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun updateSubtitle() {
-        val prefs = getSharedPreferences("radio", MODE_PRIVATE)
-        val serverTitle = prefs.getString("servertitle", "")
-
-        if (serverTitle.isNullOrEmpty()) {
-            txtSubtitle.text = getString(R.string.emitiendo_en_directo)
-        } else {
-            txtSubtitle.text = getString(R.string.emitiendo_en_directo_con, serverTitle)
-        }
+    override fun onDestroy() {
+        super.onDestroy()
+        activityScope.cancel()
+        avatarJob?.cancel()
     }
 }
