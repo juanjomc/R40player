@@ -3,14 +3,20 @@ package com.juanjomc.r40player
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.animation.AnimationUtils
+
 import android.widget.FrameLayout
-//import android.util.Log
+
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.core.content.edit
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
 import androidx.lifecycle.lifecycleScope
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -19,7 +25,7 @@ import androidx.work.WorkManager
 import coil.ImageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-//import coil.size.Size
+
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -37,6 +43,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var imgAvatar: ImageView
     private lateinit var txtTitle: TextView
     private lateinit var txtSubtitle: TextView
+
+    private lateinit var txtInfo: TextView
+
     private var isPlaying = false
 
     private lateinit var swipeRefresh: SwipeRefreshLayout
@@ -49,15 +58,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        enableEdgeToEdge()
 
         swipeRefresh = findViewById(R.id.swipeRefresh)
         btnPlayPause = findViewById(R.id.btnPlayPause)
         imgAvatar = findViewById(R.id.imgAvatar)
         txtTitle = findViewById(R.id.txtTitle)
         txtSubtitle = findViewById(R.id.txtSubtitle)
+        txtInfo = findViewById(R.id.txtInfo)
 
-        // Inicializar AdMob
 
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.swipeRefresh)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
+        // --- AQUÍ PEGAS EL CÓDIGO DE LOS EFECTOS ---
+
+        // Buscamos el título por su ID del XML
+        val txtTitle = findViewById<TextView>(R.id.txtTitle)
+
+        // OPCIÓN A: Si usaste el efecto "Marquee" (movimiento lateral)
+        txtTitle.isSelected = true
+
+        // OPCIÓN B: Si quieres el efecto de "Neón/Pulso"
+        val pulseAnimation = AnimationUtils.loadAnimation(this, R.anim.neon_pulse)
+        txtTitle.startAnimation(pulseAnimation)
 
         // Crear AdView programáticamente
         val adContainer = findViewById<FrameLayout>(R.id.adContainer)
@@ -81,6 +108,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+
         // --- PROGRAMAR TAREA CADA 30 MINUTOS ---
         val workRequest = PeriodicWorkRequestBuilder<JsonWorker>(
             30, java.util.concurrent.TimeUnit.MINUTES
@@ -97,6 +125,8 @@ class MainActivity : ComponentActivity() {
 
         // Cargar servertitle y avatar correctamente
         loadServerTitle()
+
+
 
         btnPlayPause.setOnClickListener {
             if (!isPlaying) {

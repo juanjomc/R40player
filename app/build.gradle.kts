@@ -22,17 +22,19 @@ android {
         applicationId = "com.juanjomc.r40player"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.2.1"
+        versionCode = 10
+        versionName = "0.2.20"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "STREAM_URL", "\"${secretsProps.getProperty("STREAM_URL", "")}\"")
         buildConfigField("String", "JSON_URL", "\"${secretsProps.getProperty("JSON_URL", "")}\"")
         buildConfigField("String", "ADMOB", "\"${secretsProps.getProperty("ADMOB", "")}\"")
+        buildConfigField("String", "ADMOB_APP", "\"${secretsProps.getProperty("ADMOB_APPID", "")}\"")
 
         // <-- Aquí agregas el resValue para XML
-        resValue ("string", "admob_id", secretsProps.getProperty("ADMOB", "ca-app-pub-8881468354499379~9931658509"))
+        resValue ("string", "admob_id", secretsProps.getProperty("ADMOB", "ca-app-pub-8881468354499379/7061952582"))
+        resValue ("string", "admob_appid", secretsProps.getProperty("ADMOB_APP", "ca-app-pub-8881468354499379~9931658509"))
     }
 
     buildTypes {
